@@ -1,0 +1,29 @@
+{{$poll := .poll}}
+<div class="space-y-3">
+  {{if eq $poll.TotalVotes 0}}
+  <div class="text-center py-6 text-slate-700 text-xs">
+    // Henüz oy kaydedilmedi
+  </div>
+  {{else}}
+  {{range $i, $opt := $poll.Options}}
+  <div class="space-y-1">
+    <div class="flex justify-between items-baseline text-[10px]">
+      <span class="text-slate-400 truncate max-w-[70%]">{{$opt.Text}}</span>
+      <span class="text-cyan-400 font-bold ml-2">%{{printf "%.1f" $opt.Percentage}}</span>
+    </div>
+    <!-- Fütüristik neon bar -->
+    <div class="h-4 bg-slate-900/60 rounded-sm overflow-hidden border border-slate-800/50 relative">
+      <div class="h-full bg-gradient-to-r {{barColor $i}} bar-fill rounded-sm relative"
+           style="width: {{$opt.BarWidth}}%">
+        <div class="absolute inset-0 bg-gradient-to-r from-transparent to-white/10"></div>
+      </div>
+    </div>
+    <div class="text-[9px] text-slate-700">{{$opt.VoteCount}} oy</div>
+  </div>
+  {{end}}
+  <div class="pt-3 border-t border-slate-800/50 text-[10px] text-slate-600 flex justify-between">
+    <span>TOPLAM</span>
+    <span class="text-cyan-400">{{$poll.TotalVotes}} KATILIMCI</span>
+  </div>
+  {{end}}
+</div>

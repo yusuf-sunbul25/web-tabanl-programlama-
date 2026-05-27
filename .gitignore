@@ -1,0 +1,35 @@
+# Binary / derlenmiş dosyalar
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary dosyaları
+*.test
+
+# Output dosyaları
+*.out
+
+# Veritabanı dosyaları
+*.db
+*.sqlite
+*.sqlite3
+
+# Go workspace dosyaları
+go.work
+go.work.sum
+
+# Ortam değişkenleri
+.env
+.env.local
+
+# VS Code
+.vscode/
+
+# GoLand / JetBrains
+.idea/
+
+# OS dosyaları
+.DS_Store
+Thumbs.db

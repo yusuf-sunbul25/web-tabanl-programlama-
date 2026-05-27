@@ -1,0 +1,15 @@
+{{template "header" .}}
+
+<div class="flex items-center justify-center min-h-[60vh]">
+  <div class="text-center panel-glow bg-[#0d1224] p-12 rounded-sm max-w-md">
+    <div class="text-6xl text-slate-800 mb-6">⚠</div>
+    <div class="text-[10px] text-red-700 tracking-[0.4em] mb-3 uppercase">// SİSTEM HATASI</div>
+    <div class="text-slate-400 text-sm mb-8">{{.error}}</div>
+    <a href="/" class="inline-block text-xs border border-cyan-700/50 text-cyan-500 px-8 py-3
+              hover:bg-cyan-900/30 hover:border-cyan-500 transition-all tracking-widest">
+      ← ANA PANELE DÖN
+    </a>
+  </div>
+</div>
+
+{{template "footer" .}}

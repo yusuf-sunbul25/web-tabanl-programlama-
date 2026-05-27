@@ -1,0 +1,295 @@
+{{template "header" .}}
+
+<!-- Geri Dön Butonu -->
+<div class="mb-6">
+  <a href="/" class="inline-flex items-center gap-2 text-[10px] border border-cyan-800/40 text-cyan-400 px-4 py-2 hover:bg-cyan-900/25 hover:border-cyan-500 transition-all tracking-widest font-mono">
+    ← GERİ DÖN
+  </a>
+</div>
+
+<!-- Breadcrumb -->
+<div class="text-[10px] text-slate-600 font-mono mb-6 flex items-center gap-2">
+  <a href="/" class="hover:text-cyan-400 transition-colors">ANKETLER</a>
+  <span class="text-slate-700">›</span>
+  <span class="text-slate-500">{{.poll.Title}}</span>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+  
+  <!-- SOL: Oylama Alanı -->
+  <div class="lg:col-span-2 space-y-8">
+    
+    <!-- Başlık ve Meta Bilgi -->
+    <div class="panel-glow bg-[#0d1224] p-8 rounded-sm">
+      <div class="flex items-center gap-4 mb-4">
+        <span class="text-[10px] border px-2 py-0.5 tracking-widest font-bold {{classColor .poll.Classification}}">
+          {{.poll.Classification}}
+        </span>
+        <span class="text-[10px] text-slate-600 tracking-widest uppercase">{{.poll.ResearchCategory}}</span>
+        <span class="text-[10px] text-slate-700 font-mono ml-auto">ANKET#{{printf "%04d" .poll.ID}}</span>
+      </div>
+
+      <h1 class="text-2xl font-bold text-slate-200 mb-4 leading-tight">{{.poll.Title}}</h1>
+      
+      {{if .poll.Description}}
+      <p class="text-slate-500 text-sm leading-relaxed border-l-2 border-slate-800 pl-4 py-1">
+        {{.poll.Description}}
+      </p>
+      {{end}}
+
+      <div class="mt-6 pt-6 border-t border-slate-800/50 flex items-center gap-6 text-[10px] text-slate-600">
+        <div class="flex items-center gap-2">
+          <span class="text-slate-700 uppercase tracking-widest">Başlangıç:</span>
+          <span>{{formatTime .poll.CreatedAt}}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-slate-700 uppercase tracking-widest">Durum:</span>
+          <span class="text-emerald-500">AÇIK</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- OY VERME ALANI / BAŞARI ALANI -->
+    <div id="vote-form-container" class="panel-glow bg-[#0d1224] p-8 rounded-sm">
+      {{if .voted}}
+        <!-- Başarılı oy mesajı -->
+        <div class="p-4 border border-emerald-800/40 bg-emerald-950/20 rounded-sm mb-6">
+          <div class="flex items-center gap-3">
+            <span class="text-emerald-400 text-lg">✓</span>
+            <div>
+              <div class="text-emerald-400 text-xs font-bold tracking-widest">KONSENSUS KAYDEDİLDİ</div>
+              <div class="text-slate-500 text-[10px] mt-0.5">Katılımınız başarıyla kaydedildi. Verileriniz güvenli şekilde işlendi.</div>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-4">
+          <h3 class="text-slate-400 font-bold text-xs tracking-widest uppercase mb-4">// ANKET DETAYLI ANALİZİ</h3>
+          {{template "results_bars.html" .}}
+        </div>
+      {{else}}
+        <div class="flex items-center justify-between mb-8">
+          <div>
+            <h3 class="text-cyan-400 font-bold text-sm tracking-widest neon-cyan uppercase">Değerlendirme Formu</h3>
+            <p class="text-[10px] text-slate-600 mt-1 uppercase tracking-wider">Lütfen tercihinizi sisteme işleyin.</p>
+          </div>
+          <div class="w-8 h-8 border border-cyan-900/30 flex items-center justify-center">
+            <span class="text-cyan-800 animate-pulse">◈</span>
+          </div>
+        </div>
+
+        {{if .error}}
+        <div class="mb-6 p-4 border border-red-800/50 bg-red-950/20 rounded-sm">
+          <span class="text-red-400 text-xs font-mono">// HATA: {{.error}}</span>
+        </div>
+        {{end}}
+
+        <form method="POST" action="/anket/{{.poll.ID}}/oy" class="space-y-4" id="vote-form" onsubmit="return validateSecurityProtocol()">
+          <div class="grid gap-3">
+            {{range .poll.Options}}
+            <label class="flex items-center gap-4 p-4 border border-slate-800/50 hover:border-cyan-700/50 hover:bg-cyan-950/5 transition-all cursor-pointer group">
+              <input type="checkbox" name="option_ids" value="{{.ID}}"
+                     class="w-4 h-4 accent-cyan-500 bg-slate-900 border-slate-700 rounded-sm">
+              <span class="text-slate-400 group-hover:text-cyan-300 transition-colors text-sm font-mono">
+                {{.Text}}
+              </span>
+            </label>
+            {{end}}
+          </div>
+
+          <!-- GÜVENLİK PROTOKOLLERİ -->
+          {{if eq .poll.Classification "GİZLİ"}}
+            <!-- GİZLİ: Basit robotik doğrulama checkbox'ı -->
+            <div class="mt-6 p-4 border border-yellow-900/30 bg-yellow-950/5 rounded-sm">
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" required id="robot-check" class="w-4 h-4 accent-yellow-500 bg-slate-900 border-slate-700 rounded-sm">
+                <span class="text-[10px] text-yellow-600 font-mono select-none uppercase tracking-wider">
+                  [ ] Robotik protokol olmadığımı onaylıyorum.
+                </span>
+              </label>
+            </div>
+          {{else if eq .poll.Classification "ÇOK GİZLİ"}}
+            <!-- ÇOK GİZLİ: Rastgele doğrulama anahtarı -->
+            <div class="mt-6 p-4 border border-orange-900/30 bg-orange-950/5 rounded-sm space-y-3">
+              <div class="flex items-center justify-between text-[10px] font-mono">
+                <span class="text-slate-500 uppercase tracking-widest">Güvenlik Yetkilendirmesi</span>
+                <span class="text-orange-400 font-bold tracking-widest bg-orange-950/40 px-2 py-0.5 border border-orange-900/40 select-none" id="security-code">0x7F4A</span>
+              </div>
+              <input type="text" id="auth-code" required placeholder="Lütfen yukarıdaki güvenlik kodunu girin"
+                     class="w-full bg-[#060912] border border-orange-900/40 text-orange-400 text-xs px-3 py-2.5
+                            focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-950/50
+                            placeholder:text-slate-700 font-mono rounded-sm transition-all">
+            </div>
+          {{else if eq .poll.Classification "ULTRA GİZLİ"}}
+            <!-- ULTRA GİZLİ: Parmak izi tarama simülasyonu -->
+            <div class="mt-6 p-6 border border-red-900/40 bg-red-950/5 rounded-sm flex flex-col items-center justify-center text-center space-y-4" id="biometric-panel">
+              <div class="w-16 h-16 border border-red-800/40 flex items-center justify-center rounded-full cursor-pointer group hover:border-red-500 hover:shadow-[0_0_15px_rgba(239,68,68,0.2)] transition-all relative overflow-hidden"
+                   id="biometric-scanner" onclick="startBiometricScan()">
+                <!-- Pulse Glow Background -->
+                <div class="absolute inset-0 bg-red-950/20 group-hover:animate-ping opacity-20"></div>
+                <!-- Fingerprint Icon (Custom SVG) -->
+                <svg class="w-8 h-8 text-red-500/60 group-hover:text-red-400 transition-colors" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15.5c0 .83-.67 1.5-1.5 1.5s-1.5-.67-1.5-1.5.67-1.5 1.5-1.5 1.5.67 1.5 1.5zm0-4c0 .83-.67 1.5-1.5 1.5s-1.5-.67-1.5-1.5.67-1.5 1.5-1.5 1.5.67 1.5 1.5zm0-4c0 .83-.67 1.5-1.5 1.5S9.5 10.33 9.5 9.5 10.17 8 11 8s1.5.67 1.5 1.5z"/>
+                </svg>
+                <!-- Scanline -->
+                <div class="absolute w-full h-0.5 bg-red-500 top-0 left-0 hidden" id="scanner-line"></div>
+              </div>
+              <div>
+                <div class="text-[10px] text-red-500 font-bold tracking-widest uppercase" id="biometric-status">// BİYOMETRİK DOĞRULAMA GEREKLİ</div>
+                <p class="text-[9px] text-slate-600 mt-1 uppercase tracking-wider" id="biometric-subtext">Yetkilendirmeyi başlatmak için parmak izi modülüne tıklayın.</p>
+              </div>
+              <input type="hidden" id="biometric-verified" name="biometric_verified" value="false">
+            </div>
+          {{end}}
+
+          <div class="pt-6 flex items-center gap-6">
+            <button type="submit"
+                    id="submit-vote-btn"
+                    {{if eq .poll.Classification "ULTRA GİZLİ"}}disabled style="opacity: 0.3; cursor: not-allowed;"{{end}}
+                    class="flex-1 bg-cyan-900/20 border border-cyan-700/50 text-cyan-400 py-4 font-bold tracking-[0.2em] text-xs
+                           hover:bg-cyan-900/40 hover:border-cyan-400 hover:shadow-[0_0_20px_rgba(34,211,238,0.1)] transition-all uppercase">
+              ANKETİ GÖNDER
+            </button>
+          </div>
+        </form>
+      {{end}}
+    </div>
+
+  </div>
+
+  <!-- SAĞ: Canlı Sonuçlar -->
+  <div class="space-y-6">
+    <div class="panel-glow bg-[#080c1a] p-6 rounded-sm sticky top-24">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h3 class="text-slate-200 font-bold text-xs tracking-widest uppercase">Canlı Sonuçlar</h3>
+          <div class="flex items-center gap-2 mt-1">
+            <span class="w-1 h-1 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-[9px] text-slate-600 tracking-widest uppercase">Gerçek Zamanlı</span>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-[10px] text-slate-700 tracking-tighter uppercase">Toplam Katılım</div>
+          <div class="text-xl font-bold text-cyan-400 tabular-nums" id="total-votes-count">
+            {{.poll.TotalVotes}}
+          </div>
+        </div>
+      </div>
+
+      <!-- HTMX Polling: 3 saniyede bir sonuçları günceller (Sadece oy verildiyse veya anket AÇIK ise çalışır) -->
+      <div id="results-bars"
+           {{if or .voted (eq .poll.Classification "AÇIK")}}
+           hx-get="/anket/{{.poll.ID}}/sonuclar"
+           hx-trigger="every 3s"
+           hx-swap="innerHTML"
+           {{end}}>
+        {{if or .voted (eq .poll.Classification "AÇIK")}}
+          {{template "results_bars.html" .}}
+        {{else}}
+          <!-- Gizlilik Koruması Aktif Görünümü -->
+          <div class="py-8 px-4 border border-dashed border-slate-800 bg-[#0d1224]/30 rounded-sm text-center space-y-4">
+            <div class="text-2xl text-slate-700 animate-pulse">🔒</div>
+            <div>
+              <div class="text-[10px] text-slate-500 font-bold tracking-widest uppercase">// GİZLİLİK KORUMASI AKTİF</div>
+              <p class="text-[9px] text-slate-600 mt-2 leading-relaxed">
+                Bu anketin güvenlik protokolü gereği, oylama sonuçları yalnızca katılım sağladıktan sonra görüntülenebilir.
+              </p>
+            </div>
+            <div class="pt-2">
+              <span class="inline-block text-[9px] text-cyan-600 bg-cyan-950/20 px-3 py-1 font-mono tracking-widest border border-cyan-950">
+                KONSENSUS BEKLENİYOR
+              </span>
+            </div>
+          </div>
+        {{end}}
+      </div>
+
+      <div class="mt-8 pt-6 border-t border-slate-900 text-[9px] text-slate-700 space-y-2">
+        <p>// SONUÇLAR SUNUCUDA SSR İLE OLUŞTURULMAKTADIR.</p>
+        <p>// VERİ SENKRONİZASYONU AKTİF (3s GECİKME).</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // 1. Çok Gizli Kod Oluşturma
+  document.addEventListener("DOMContentLoaded", function() {
+    const codeElement = document.getElementById("security-code");
+    if (codeElement) {
+      const chars = "0123456789ABCDEF";
+      let code = "";
+      for (let i = 0; i < 4; i++) {
+        code += chars[Math.floor(Math.random() * 16)];
+      }
+      codeElement.textContent = "0x" + code;
+    }
+  });
+
+  // 2. Güvenlik Validasyonu
+  function validateSecurityProtocol() {
+    const securityCode = document.getElementById("security-code");
+    if (securityCode) {
+      const input = document.getElementById("auth-code").value.trim().toUpperCase();
+      const actualCode = securityCode.textContent.trim().toUpperCase();
+      if (input !== actualCode) {
+        alert("GÜVENLİK HATASI: Geçersiz yetkilendirme anahtarı!");
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // 3. Parmak İzi Tarama Simülasyonu
+  function startBiometricScan() {
+    const scanner = document.getElementById("biometric-scanner");
+    const scanline = document.getElementById("scanner-line");
+    const status = document.getElementById("biometric-status");
+    const subtext = document.getElementById("biometric-subtext");
+    const verifiedInput = document.getElementById("biometric-verified");
+    const submitBtn = document.getElementById("submit-vote-btn");
+
+    if (!scanner || verifiedInput.value === "true") return;
+
+    // Scanline'ı göster ve yukarıdan aşağı hareket ettir
+    scanline.style.display = "block";
+    scanline.style.animation = "scanline 1.5s ease-in-out infinite";
+    
+    // Animasyon stilini enjekte et
+    const styleEl = document.createElement("style");
+    styleEl.innerHTML = `
+      @keyframes scanline {
+        0% { top: 0%; }
+        50% { top: 100%; }
+        100% { top: 0%; }
+      }
+    `;
+    document.head.appendChild(styleEl);
+
+    // Durumu güncelle
+    status.textContent = "// VERİLER TARANIYOR...";
+    status.className = "text-[10px] text-yellow-500 font-bold tracking-widest uppercase animate-pulse";
+    subtext.textContent = "Lütfen parmağınızı sensörde sabit tutun.";
+
+    // 1.8 saniye sonra doğrulama tamamlanır
+    setTimeout(function() {
+      scanline.style.display = "none";
+      status.textContent = "// YETKİLENDİRME BAŞARILI";
+      status.className = "text-[10px] text-emerald-400 font-bold tracking-widest uppercase";
+      subtext.textContent = "Kimlik doğrulandı. Erişim yetkisi onaylandı.";
+      
+      // Parmak izi dairesini yeşil yap
+      scanner.className = "w-16 h-16 border border-emerald-500 flex items-center justify-center rounded-full bg-emerald-950/20 shadow-[0_0_15px_rgba(52,211,153,0.3)] transition-all";
+      scanner.querySelector("svg").className = "w-8 h-8 text-emerald-400";
+      
+      // Onayla ve Gönder Butonunu Aktif Et
+      verifiedInput.value = "true";
+      submitBtn.removeAttribute("disabled");
+      submitBtn.style.opacity = "1";
+      submitBtn.style.cursor = "pointer";
+      submitBtn.className = "flex-1 bg-emerald-900/20 border border-emerald-700/50 text-emerald-400 py-4 font-bold tracking-[0.2em] text-xs hover:bg-emerald-900/40 hover:border-emerald-400 hover:shadow-[0_0_20px_rgba(52,211,153,0.15)] transition-all uppercase";
+    }, 1800);
+  }
+</script>
+
+{{template "footer" .}}
